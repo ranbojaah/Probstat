@@ -138,6 +138,3 @@ def render() -> None:
                  r"\text{Fill Rate} = \frac{\sum_{t=1}^{N}\min(D_t, \text{Stok}_{\text{tersedia},t})}{\sum_{t=1}^{N} D_t}")
         st.latex(r"\text{Total Biaya Risiko} = C_u \sum_{t=1}^{N}\max(0, D_t - \text{Stok}_t) + C_o \sum_{t=1}^{N}\text{Terbuang}_t")
         st.caption("Interval kepercayaan 95% untuk persentase hari kehabisan stok dihitung menggunakan metode skor Wilson.")
-
-    st.divider()
-    ui.kotak_asumsi(tampilkan_mendeley=True, mode_manual=mode_manual)

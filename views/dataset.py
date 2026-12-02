@@ -276,6 +276,3 @@ def render() -> None:
         _tab_referensi()
     with t4:
         _tab_historis()
-
-    st.divider()
-    ui.kotak_asumsi(tampilkan_mendeley=True, mode_manual=True)

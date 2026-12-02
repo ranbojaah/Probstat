@@ -70,28 +70,6 @@ def lencana_sumber(sumber: str) -> str:
     return "<span class='badge b-aman'>Berbasis data</span>"
 
 
-def kotak_asumsi(tampilkan_mendeley: bool = True, mode_manual: bool = False) -> None:
-    """Kotak transparansi asumsi & keterbatasan data yang wajib tampil di semua halaman."""
-    from database import db
-    gmap = db.peta_gram_per_porsi()
-    teks_gram = ", ".join(f"{k.title()}: {int(v)} g/porsi" for k, v in gmap.items() if k in cfg.GRAM_PER_PORSI)
-    poin_manual = (
-        "<br>• <b>Mode Manual (Asumsi Pengguna):</b> Parameter rata-rata pemakaian dan koefisien variasi (CV) diisi pengguna "
-        "(default CV = 0,30 diturunkan dari variasi permintaan daging pada dataset restoran); hasil perencanaan bersifat ilustrasi, bukan analisis data."
-        if mode_manual else ""
-    )
-    teks = (
-        f"<b>Transparansi Asumsi & Keterbatasan Data:</b><br>"
-        f"• <b>Konversi menggunakan asumsi gram per porsi:</b> {teks_gram} (dataset asli hanya memuat satuan porsi).<br>"
-        f"• <b>Sumber & Keterbatasan Dataset Permintaan:</b> Data permintaan berasal dari restoran di Stuttgart, Jerman "
-        f"(4 Okt 2013 – 7 Nov 2015, 760 hari; ±2 tahun sehingga indeks musiman bulanan bersifat indikatif dan tidak memuat efek Ramadan/Lebaran tanpa faktor event manual). "
-        f"Harga, biaya, dan lead time pemasok adalah parameter konfigurasi/simulasi."
-        f"{poin_manual}"
-        + (f"<br>• <b>Sitasi:</b> {html.escape(cfg.SITASI_MENDELEY)}" if tampilkan_mendeley else "")
-    )
-    callout(teks, "info")
-
-
 def callout(teks: str, jenis: str = "info") -> None:
     st.markdown(f"<div class='callout c-{jenis}'>{teks}</div>", unsafe_allow_html=True)
 

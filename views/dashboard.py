@@ -176,6 +176,3 @@ def render() -> None:
         else:
             t = tables.tabel_prioritas(dekat).drop(columns=["FIFO"], errors="ignore")
             ui.tampil_df(ui.warnai_status(t), hide_index=True)
-
-    st.divider()
-    ui.kotak_asumsi(tampilkan_mendeley=True, mode_manual=False)

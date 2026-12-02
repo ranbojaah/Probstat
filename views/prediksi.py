@@ -166,5 +166,4 @@ def render() -> None:
     else:
         ui.callout("Prediksi probabilitas tidak tersedia karena dataset tidak memuat angka masa simpan untuk kombinasi ini. "
                    "Isi tanggal kedaluwarsa aktual dari kemasan agar status dapat ditentukan.", "warn")
-    ui.kotak_asumsi(tampilkan_mendeley=False)
     ui.disclaimer()

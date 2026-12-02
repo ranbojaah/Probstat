@@ -87,6 +87,3 @@ def render() -> None:
                     db.terima_pesanan(int(id_ps), lokasi="Kulkas", suhu_c=4.0)
                     st.session_state["notif_pemasok"] = f"Pesanan #{id_ps} diterima dan ditambahkan sebagai batch baru di Inventaris Bahan."
                     st.rerun()
-
-    st.divider()
-    ui.kotak_asumsi(tampilkan_mendeley=False, mode_manual=True)

@@ -190,11 +190,6 @@ def render() -> None:
     with tb3:
         ui.link_halaman("prediksi", "Detail Masa Simpan", ":material/schedule:")
 
-    if ev.empty:
-        ui.empty_state("Inventaris masih kosong", "Pilih Tambah bahan untuk mencatat stok Anda. Gunakan Muat bahan contoh untuk mencoba alur pemakaian.")
-        ui.kotak_asumsi(tampilkan_mendeley=False)
-        return
-
     cari = st.text_input("Cari bahan", placeholder="Ketik nama, item, atau kategori…")
     with st.expander("Filter berdasarkan kategori, lokasi, atau status"):
         f1, f2, f3 = st.columns(3)
@@ -266,4 +261,3 @@ def render() -> None:
             db.hapus_semua_bahan()
             st.session_state["notif"] = "Seluruh bahan dihapus."
             st.rerun()
-    ui.kotak_asumsi(tampilkan_mendeley=False)

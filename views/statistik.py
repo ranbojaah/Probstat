@@ -269,5 +269,3 @@ def render() -> None:
             _tab_kondisi(num)
         with st.expander("Analisis Survival (Kaplan-Meier, Log-Rank & Cox PH — aktif bila data historis pembusukan tersedia)"):
             _tab_survival(hist)
-    st.divider()
-    ui.kotak_asumsi(tampilkan_mendeley=False)

@@ -269,6 +269,3 @@ def render() -> None:
                  rf"\max\bigl(0,\ \min({s_v:.2f}, {scap_v:.2f}) - {stok_sekarang:.2f} - {pipeline_kg:.2f}\bigr) = {q_v:.2f}\text{{ kg}}")
         st.latex(rf"CR = \frac{{C_u}}{{C_u + C_o}} = \frac{{{cu_val:,.0f}}}{{{cu_val:,.0f} + {co_val:,.0f}}} = {nv['CR']:.3f}, \qquad "
                  rf"Q^* = \bar{{d}}_h + z_{{CR}}\,s_h = {mh:.2f} + ({nv['z_CR']:.3f})({sh:.2f}) = {nv['Q_star']:.2f}\text{{ kg}}")
-
-    st.divider()
-    ui.kotak_asumsi(tampilkan_mendeley=True, mode_manual=mode_manual)

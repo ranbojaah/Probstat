@@ -202,6 +202,3 @@ def render() -> None:
             "Status Event": np.where(fc_14["dipengaruhi_event"], "Dipengaruhi asumsi event (" + fc_14["keterangan_event"] + ")", "Data murni"),
         })
         ui.tampil_df(tampil_fc, hide_index=True)
-
-    st.divider()
-    ui.kotak_asumsi(tampilkan_mendeley=True, mode_manual=False)

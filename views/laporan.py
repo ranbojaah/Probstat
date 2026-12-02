@@ -118,5 +118,3 @@ def render() -> None:
         icon=":material/picture_as_pdf:",
     )
 
-    st.divider()
-    ui.kotak_asumsi(tampilkan_mendeley=True, mode_manual=True)
