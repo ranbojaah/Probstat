@@ -155,7 +155,7 @@ def _muat_contoh() -> int:
 def render() -> None:
     ui.page_header(
         "Inventaris Bahan (FEFO)",
-        "Kelola batch bahan baku, terima pesanan pemasok, dan urutkan pemakaian dengan aturan FEFO (First-Expired, First-Out).",
+        "Catat bahan yang masuk dan lihat mana yang perlu dipakai lebih dulu.",
     )
     if "notif" in st.session_state:
         st.success(st.session_state.pop("notif"))
@@ -181,23 +181,26 @@ def render() -> None:
                 st.rerun()
 
     ev = cache.get_evaluasi()
-    tb1, tb2, _ = st.columns([1.4, 1.6, 4])
+    tb1, tb2, tb3 = st.columns([1.4, 1.6, 4])
     if tb1.button("Tambah bahan", type="primary", icon=":material/add:"):
         dialog_tambah()
-    if tb2.button("Muat bahan contoh", icon=":material/science:", help="Tambahkan batch contoh ayam, daging, dan bahan lain."):
+    if tb2.button("Muat bahan contoh", icon=":material/science:", help="Simpan bahan contoh ke inventaris untuk mencoba fitur aplikasi."):
         st.session_state["notif"] = f"{_muat_contoh()} batch contoh ditambahkan."
         st.rerun()
+    with tb3:
+        ui.link_halaman("prediksi", "Detail Masa Simpan", ":material/schedule:")
 
     if ev.empty:
-        ui.empty_state("Inventaris masih kosong", "Klik 'Tambah bahan' atau 'Muat bahan contoh' di atas untuk mulai.")
+        ui.empty_state("Inventaris masih kosong", "Pilih Tambah bahan untuk mencatat stok Anda. Gunakan Muat bahan contoh untuk mencoba alur pemakaian.")
         ui.kotak_asumsi(tampilkan_mendeley=False)
         return
 
-    f1, f2, f3, f4 = st.columns([2, 1.3, 1.3, 1.3])
-    cari = f1.text_input("Cari bahan", placeholder="Ketik nama, item, atau kategori…")
-    fk = f2.multiselect("Kategori", sorted(ev["kategori"].unique()))
-    fl = f3.multiselect("Lokasi", list(cfg.LOKASI))
-    fs = f4.multiselect("Status", list(cfg.STATUS_URUT))
+    cari = st.text_input("Cari bahan", placeholder="Ketik nama, item, atau kategori…")
+    with st.expander("Filter berdasarkan kategori, lokasi, atau status"):
+        f1, f2, f3 = st.columns(3)
+        fk = f1.multiselect("Kategori", sorted(ev["kategori"].unique()))
+        fl = f2.multiselect("Lokasi", list(cfg.LOKASI))
+        fs = f3.multiselect("Status", list(cfg.STATUS_URUT))
     v = ev
     if cari:
         m = (v["nama"].str.contains(cari, case=False, regex=False)
@@ -214,7 +217,7 @@ def render() -> None:
     v = v.sort_values("urutan_prioritas").reset_index(drop=True)
 
     t = tables.tabel_tampil(v)
-    st.caption(f"Menampilkan {len(v)} dari {len(ev)} batch (diurutkan berdasarkan prioritas **FEFO** — sisa hari terkecil lebih dulu). Klik satu baris untuk aksi.")
+    st.caption(f"{len(v)} dari {len(ev)} batch. Daftar diurutkan dari bahan yang paling perlu dipakai (FEFO). Pilih baris untuk mengubah atau mencatat kondisi bahan.")
     if t.empty:
         ui.empty_state("Tidak ada bahan yang cocok", "Ubah kata kunci atau filter pencarian.")
         pilih = []

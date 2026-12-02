@@ -77,7 +77,7 @@ def _ringkasan_pengadaan_hari_ini(df_kg: pd.DataFrame, tabel_ref: pd.DataFrame) 
 def render() -> None:
     ui.page_header(
         "Dashboard Ketersediaan Bahan Baku",
-        "Pemantauan ketersediaan stok terhadap Reorder Point (ROP), batas masa simpan, prioritas konsumsi FEFO, dan rekomendasi pemesanan hari ini.",
+        "Lihat bahan yang perlu dipakai lebih dulu dan stok yang perlu ditambah hari ini.",
     )
     if "notif_dash" in st.session_state:
         st.success(st.session_state.pop("notif_dash"))
@@ -87,6 +87,11 @@ def render() -> None:
     ev = cache.get_evaluasi()
     ring_rop = _ringkasan_pengadaan_hari_ini(df_kg, tabel_ref)
 
+    if ev.empty:
+        st.info("Mulai dari Inventaris. Tambahkan stok Anda, atau pilih Muat bahan contoh untuk mencoba cara kerja aplikasi.")
+        ui.link_halaman("inventaris", "Mulai di Inventaris", ":material/inventory_2:")
+    ui.link_halaman("laporan", "Laporan & Ekspor", ":material/description:")
+
     n_bawah_rop = int(ring_rop["di_bawah_rop"].sum()) if not ring_rop.empty else 0
     n_risiko_habis = int(ring_rop["risiko_habis_3hr"].sum()) if not ring_rop.empty else 0
     n_kritis = int((ev["status"] == cfg.KRITIS).sum()) if not ev.empty else 0
@@ -94,16 +99,16 @@ def render() -> None:
     rata_layanan = float(ring_rop["Layanan Target (%)"].mean()) if not ring_rop.empty else 95.0
 
     ui.kpi_grid([
-        dict(label="Bahan di bawah ROP", value=f"{n_bawah_rop} item",
-             hint="Perlu dipesan ulang hari ini", tone="kritis" if n_bawah_rop > 0 else "aman"),
+        dict(label="Stok di bawah batas pesan ulang", value=f"{n_bawah_rop} item",
+             hint="Periksa saran jumlah pesan", tone="kritis" if n_bawah_rop > 0 else "aman"),
         dict(label="Berisiko habis (1–3 hari)", value=f"{n_risiko_habis} item",
-             hint="Stok + pipeline ≤ kebutuhan 3 hari", tone="segera" if n_risiko_habis > 0 else "aman"),
+             hint="Stok dan pesanan masuk diperkirakan cukup hingga 3 hari", tone="segera" if n_risiko_habis > 0 else "aman"),
         dict(label="Batch Kritis (masa simpan)", value=f"{n_kritis} batch",
              hint="Sudah mencapai/melewati estimasi masa simpan", tone="kritis" if n_kritis > 0 else "aman"),
         dict(label="Perkiraan barang terbuang", value=f"{ui.angka(est_waste, 2)} kg",
-             hint="Simulasi konsumsi FEFO terhadap laju permintaan", tone="segera" if est_waste > 0 else "aman"),
+             hint="Perkiraan dari urutan pemakaian dan permintaan", tone="segera" if est_waste > 0 else "aman"),
         dict(label="Target tingkat layanan", value=f"{ui.angka(rata_layanan, 1)}%",
-             hint="Target Cycle Service Level ≥ 95%", tone="info"),
+             hint="Target persentase hari dengan stok mencukupi", tone="info"),
     ])
 
     st.markdown(f"##### Tabel Perlu Dipesan Hari Ini ({cfg.HARI_ID[date.today().weekday()]})")
@@ -112,7 +117,8 @@ def render() -> None:
     else:
         kol_t = ["Bahan", "Sumber", "Stok Sekarang (kg)", "Pipeline (kg)", "ROP (kg)",
                  "Batas Masa Simpan S_cap (kg)", "Saran Pesan (kg)", "Cukup Untuk (hari)", "Pemasok"]
-        ui.tampil_df(ring_rop[kol_t], hide_index=True)
+        kol_ringkas = ["Bahan", "Stok Sekarang (kg)", "Saran Pesan (kg)", "Cukup Untuk (hari)", "Pemasok", "Sumber"]
+        ui.tampil_df(ring_rop[kol_ringkas], hide_index=True)
         perlu = ring_rop[ring_rop["Saran Pesan (kg)"] > 0]
         if not perlu.empty:
             if st.button("Buat pesanan otomatis untuk semua item yang perlu dipesan hari ini", type="primary", icon=":material/shopping_cart:"):
@@ -123,32 +129,26 @@ def render() -> None:
                 st.session_state["notif_dash"] = f"{n_ord} pesanan pembelian berhasil dibuat. Terima barang di halaman Inventaris Bahan."
                 st.rerun()
 
-    kiri, kanan = st.columns(2)
-    with kiri:
-        st.markdown("##### Stok Sekarang vs ROP vs Batas Masa Simpan ($S_{cap}$)")
-        if not ring_rop.empty:
+    if not ring_rop.empty:
+        with st.expander("Rincian stok, batas pesan ulang, dan masa simpan"):
+            ui.tampil_df(ring_rop[kol_t], hide_index=True)
             fig_rop = go.Figure()
             fig_rop.add_bar(x=ring_rop["Bahan"], y=ring_rop["Stok Sekarang (kg)"], name="Stok Sekarang (kg)", marker_color="#16A34A")
             fig_rop.add_bar(x=ring_rop["Bahan"], y=ring_rop["ROP (kg)"], name="Reorder Point (ROP)", marker_color="#2563EB")
             fig_rop.add_bar(x=ring_rop["Bahan"], y=ring_rop["Batas Masa Simpan S_cap (kg)"], name="Batas Masa Simpan (S_cap)", marker_color="#DC2626")
             fig_rop.update_layout(barmode="group", yaxis_title="Kilogram (kg)")
             ui.tampil_grafik(fig_rop, "dash_stok_rop")
-    with kanan:
-        st.markdown("##### Prioritas Konsumsi Lebih Dulu (FEFO — First-Expired, First-Out)")
-        if ev.empty:
-            ui.empty_state("Belum ada batch di inventaris",
-                           "Tambahkan batch atau klik 'Muat bahan contoh' di halaman Inventaris Bahan.")
-            ui.link_halaman("inventaris", "Buka Inventaris Bahan", ":material/inventory_2:")
-        else:
-            top = ev.sort_values("urutan_prioritas").head(5)
-            baris = ""
-            for _, r in top.iterrows():
-                sisa = "—" if pd.isna(r["sisa_efektif"]) else f"sisa {int(r['sisa_efektif'])} hari"
-                w_kg = f" · est. busuk {ui.angka(r['estimasi_busuk_kg'], 2)} kg" if r.get("estimasi_busuk_kg", 0) > 0 else ""
-                baris += (f"<div class='prio'><div class='n'>{int(r['urutan_prioritas'])}</div><div>"
-                          f"<div class='t'>{r['nama']} {ui.badge(r['status'])}</div>"
-                          f"<div class='s'>{r['lokasi']} · FEFO #{int(r['urutan_fefo'])} · diterima {ui.tanggal(r['tanggal_diterima'])} · {sisa}{w_kg}</div></div></div>")
-            st.markdown(f"<div class='card'>{baris}</div>", unsafe_allow_html=True)
+    if not ev.empty:
+        st.markdown("##### Bahan yang Dipakai Lebih Dulu (FEFO)")
+        top = ev.sort_values("urutan_prioritas").head(5)
+        baris = ""
+        for _, r in top.iterrows():
+            sisa = "—" if pd.isna(r["sisa_efektif"]) else f"sisa {int(r['sisa_efektif'])} hari"
+            w_kg = f" · est. busuk {ui.angka(r['estimasi_busuk_kg'], 2)} kg" if r.get("estimasi_busuk_kg", 0) > 0 else ""
+            baris += (f"<div class='prio'><div class='n'>{int(r['urutan_prioritas'])}</div><div>"
+                      f"<div class='t'>{r['nama']} {ui.badge(r['status'])}</div>"
+                      f"<div class='s'>{r['lokasi']} · FEFO #{int(r['urutan_fefo'])} · diterima {ui.tanggal(r['tanggal_diterima'])} · {sisa}{w_kg}</div></div></div>")
+        st.markdown(f"<div class='card'>{baris}</div>", unsafe_allow_html=True)
 
     if not ev.empty:
         k2, k3 = st.columns(2)

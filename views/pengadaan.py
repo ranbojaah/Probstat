@@ -18,8 +18,13 @@ from ui import components as ui
 def render() -> None:
     ui.page_header(
         "Perencanaan Pengadaan",
-        "Hitung Safety Stock (Normal & Kuantil Empiris), Reorder Point (ROP), Batas Stok Masa Simpan, dan Kebutuhan Restok Bulanan.",
+        "Pilih bahan dan hari pemesanan untuk melihat saran jumlah yang perlu dibeli.",
     )
+    pemasok_link, data_link, _ = st.columns([2, 2, 4])
+    with pemasok_link:
+        ui.link_halaman("pemasok", "Pemasok & Pesanan", ":material/local_shipping:")
+    with data_link:
+        ui.link_halaman("dataset", "Kelola Data", ":material/database:")
     if "notif_pengadaan" in st.session_state:
         st.success(st.session_state.pop("notif_pengadaan"))
 
@@ -53,7 +58,7 @@ def render() -> None:
             opsi_utama.append((kunci, f"{r['label']} · {r['kategori']} [Mode Manual - Asumsi]"))
 
     peta_label_opsi = dict(opsi_utama)
-    pilihan = st.selectbox("Pilih bahan baku (Item Data Restoran atau 661 Produk FoodKeeper)",
+    pilihan = st.selectbox("Pilih bahan baku",
                            [k for k, _ in opsi_utama], format_func=lambda k: peta_label_opsi[k])
 
     # Tentukan produk_id dan apakah bahan punya data permintaan nyata
@@ -81,28 +86,31 @@ def render() -> None:
     )
 
     info_sup = db.info_pemasok_untuk_item(item_kode)
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c2, c3 = st.columns(3)
     lokasi = c1.selectbox("Lokasi penyimpanan", list(cfg.LOKASI), index=1)
     info_ms = sl.masa_simpan_produk(tabel_ref, pid_aktif, lokasi)
     ms_default = float(info_ms["min_hari"]) if pd.notna(info_ms["min_hari"]) and info_ms["min_hari"] > 0 else 2.0
     masa_simpan = c2.number_input(
-        f"Masa simpan konservatif (hari, acuan: {info_ms['rentang_teks']})",
+        "Masa simpan yang dipakai (hari)",
         min_value=0.5, max_value=365.0, value=float(ms_default), step=0.5,
-        help="Diambil otomatis dari batas bawah (konservatif) dataset USDA FoodKeeper untuk lokasi terpilih.",
+        key=f"masa_simpan_pengadaan:{pid_aktif}:{lokasi}:{ms_default}",
+        help=f"Nilai awal memakai batas bawah acuan USDA FoodKeeper untuk lokasi ini. Rentang acuan {info_ms['rentang_teks']}.",
     )
-    layanan_pct = c3.slider("Target tingkat layanan (Cycle Service Level %)", min_value=80, max_value=99,
-                            value=int(round(float((cfg_item or {}).get("tingkat_layanan", 0.95)) * 100)), step=1)
-    tingkat_layanan = layanan_pct / 100.0
-    L_hari = c4.number_input(f"Lead time pemasok L (hari, {info_sup['nama_pemasok']})",
+    L_hari = c3.number_input(f"Waktu tunggu dari {info_sup['nama_pemasok']} (hari)",
                              min_value=0.5, max_value=30.0, value=float(info_sup["lead_time_rata"]), step=0.5)
 
-    c5, c6, c7, c8 = st.columns(4)
-    std_L = c5.number_input("Simpangan baku lead time s_L (hari)", min_value=0.0, max_value=10.0,
-                            value=float(info_sup["lead_time_std"]), step=0.1)
-    R_hari = c6.number_input("Periode tinjau ulang R (hari)", min_value=0.5, max_value=14.0, value=1.0, step=0.5)
     stok_db, pipe_db = db.stok_dan_pipeline_kg(item_kode, lokasi=lokasi)
-    stok_sekarang = c7.number_input("Stok tersedia saat ini I (kg)", min_value=0.0, value=float(stok_db), step=0.5)
-    pipeline_kg = c8.number_input("Pesanan dalam perjalanan I_pipeline (kg)", min_value=0.0, value=float(pipe_db), step=0.5)
+    with st.expander("Sesuaikan stok dan pengaturan perhitungan"):
+        c5, c6, c7 = st.columns(3)
+        layanan_pct = c5.slider("Target hari dengan stok mencukupi (%)", min_value=80, max_value=99,
+                                value=int(round(float((cfg_item or {}).get("tingkat_layanan", 0.95)) * 100)), step=1)
+        std_L = c6.number_input("Variasi waktu tunggu (hari)", min_value=0.0, max_value=10.0,
+                                value=float(info_sup["lead_time_std"]), step=0.1)
+        R_hari = c7.number_input("Jarak antar pengecekan stok (hari)", min_value=0.5, max_value=14.0, value=1.0, step=0.5)
+        stok_col, pesanan_col = st.columns(2)
+        stok_sekarang = stok_col.number_input("Stok tersedia (kg)", min_value=0.0, value=float(stok_db), step=0.5)
+        pipeline_kg = pesanan_col.number_input("Pesanan dalam perjalanan (kg)", min_value=0.0, value=float(pipe_db), step=0.5)
+    tingkat_layanan = layanan_pct / 100.0
 
     profil_pinjam = None
     if mode_manual:
@@ -154,37 +162,41 @@ def render() -> None:
     for w in info_p["peringatan"]:
         ui.callout(f"<b>Peringatan Batas Masa Simpan:</b> {w}", "warn")
 
-    st.markdown(f"##### Tabel Parameter & Rencana Pengadaan per Hari dalam Minggu &nbsp; {ui.lencana_sumber(sumber_mode)}",
-                unsafe_allow_html=True)
-    tampil_m = tbl_minggu.drop(columns=["hari"]).copy()
-    tampil_m["Layanan Efektif"] = (tampil_m["Layanan Efektif"] * 100.0).round(1)
-    tampil_m = tampil_m.rename(columns={"Layanan Efektif": "Layanan Efektif (%)", "sumber": "Sumber"})
-    fmt_m = {c: st.column_config.NumberColumn(format="%.2f")
-             for c in ["Mean (kg)", "Std (kg)", "SS Normal (kg)", "SS Empiris (kg)", "ROP (kg)",
-                       "Target Stok S (kg)", "Stok Maks S_cap (kg)", "Jumlah Pesan q (kg)"]}
-    fmt_m["Layanan Efektif (%)"] = st.column_config.NumberColumn(format="%.1f%%")
-    ui.tampil_df(tampil_m, hide_index=True, column_config=fmt_m)
-
-    # Grafik perbandingan Stok, ROP, Target S, dan Batas Masa Simpan S_cap per hari
-    fig_p = go.Figure()
-    fig_p.add_bar(x=tbl_minggu["Hari"], y=tbl_minggu["Mean (kg)"], name="Rata-rata Permintaan (kg)", marker_color="#93C5FD")
-    fig_p.add_scatter(x=tbl_minggu["Hari"], y=tbl_minggu["ROP (kg)"], mode="lines+markers", name="Reorder Point (ROP)", line_color="#2563EB")
-    fig_p.add_scatter(x=tbl_minggu["Hari"], y=tbl_minggu["Target Stok S (kg)"], mode="lines+markers", name="Target Stok S (L+R)", line_color="#7C3AED")
-    fig_p.add_scatter(x=tbl_minggu["Hari"], y=tbl_minggu["Stok Maks S_cap (kg)"], mode="lines+markers",
-                      name="Batas Masa Simpan (S_cap)", line=dict(color="#DC2626", dash="dash"))
-    fig_p.update_layout(xaxis_title="Hari dalam minggu", yaxis_title="Kilogram (kg)")
-    ui.tampil_grafik(fig_p, "pengadaan_grafik")
-
-    # Tombol buat pesanan pembelian untuk hari pilihan
-    cp1, cp2, cp3 = st.columns([1.5, 1.2, 2])
+    st.markdown("##### Saran Pemesanan")
+    cp1, cp2 = st.columns(2)
     hari_pesan = cp1.selectbox("Pilih hari pemesanan", tbl_minggu["Hari"].tolist(), index=5)
     baris_h = tbl_minggu[tbl_minggu["Hari"] == hari_pesan].iloc[0]
     qty_saran = float(baris_h["Jumlah Pesan q (kg)"])
-    qty_pesan = cp2.number_input("Jumlah dipesan (kg)", min_value=0.0, value=round(qty_saran, 2), step=0.5)
-    if cp3.button(f"Buat pesanan ke {info_sup['nama_pemasok']}", type="primary", icon=":material/shopping_cart:", disabled=qty_pesan <= 0):
+    cp2.metric("Jumlah yang disarankan", f"{ui.angka(qty_saran, 2)} kg")
+    st.caption(f"Perhitungan menggunakan stok tersedia {ui.angka(stok_sekarang, 2)} kg dan pesanan masuk {ui.angka(pipeline_kg, 2)} kg.")
+    qty_pesan = cp1.number_input("Jumlah yang ingin dipesan (kg)", min_value=0.0, value=round(qty_saran, 2), step=0.5,
+                                key=f"jumlah_pesan:{item_kode}:{lokasi}:{hari_pesan}:{qty_saran:.2f}")
+    if cp2.button(f"Buat pesanan ke {info_sup['nama_pemasok']}", type="primary", icon=":material/shopping_cart:", disabled=qty_pesan <= 0):
         pid_order = db.buat_pesanan(item_kode, qty_pesan, pemasok_id=info_sup["pemasok_id"])
         st.session_state["notif_pengadaan"] = f"Pesanan #{pid_order} ({qty_pesan:.2f} kg {item_kode}) dibuat. Terima pesanan di halaman Inventaris Bahan."
         st.rerun()
+
+    with st.expander("Rincian rencana pengadaan mingguan"):
+        st.markdown(f"##### Tabel Parameter & Rencana Pengadaan per Hari dalam Minggu &nbsp; {ui.lencana_sumber(sumber_mode)}",
+                    unsafe_allow_html=True)
+        tampil_m = tbl_minggu.drop(columns=["hari"]).copy()
+        tampil_m["Layanan Efektif"] = (tampil_m["Layanan Efektif"] * 100.0).round(1)
+        tampil_m = tampil_m.rename(columns={"Layanan Efektif": "Layanan Efektif (%)", "sumber": "Sumber"})
+        fmt_m = {c: st.column_config.NumberColumn(format="%.2f")
+                 for c in ["Mean (kg)", "Std (kg)", "SS Normal (kg)", "SS Empiris (kg)", "ROP (kg)",
+                           "Target Stok S (kg)", "Stok Maks S_cap (kg)", "Jumlah Pesan q (kg)"]}
+        fmt_m["Layanan Efektif (%)"] = st.column_config.NumberColumn(format="%.1f%%")
+        ui.tampil_df(tampil_m, hide_index=True, column_config=fmt_m)
+
+        # Grafik perbandingan Stok, ROP, Target S, dan Batas Masa Simpan S_cap per hari
+        fig_p = go.Figure()
+        fig_p.add_bar(x=tbl_minggu["Hari"], y=tbl_minggu["Mean (kg)"], name="Rata-rata Permintaan (kg)", marker_color="#93C5FD")
+        fig_p.add_scatter(x=tbl_minggu["Hari"], y=tbl_minggu["ROP (kg)"], mode="lines+markers", name="Reorder Point (ROP)", line_color="#2563EB")
+        fig_p.add_scatter(x=tbl_minggu["Hari"], y=tbl_minggu["Target Stok S (kg)"], mode="lines+markers", name="Target Stok S (L+R)", line_color="#7C3AED")
+        fig_p.add_scatter(x=tbl_minggu["Hari"], y=tbl_minggu["Stok Maks S_cap (kg)"], mode="lines+markers",
+                          name="Batas Masa Simpan (S_cap)", line=dict(color="#DC2626", dash="dash"))
+        fig_p.update_layout(xaxis_title="Hari dalam minggu", yaxis_title="Kilogram (kg)")
+        ui.tampil_grafik(fig_p, "pengadaan_grafik")
 
     st.divider()
     col_kiri, col_kanan = st.columns(2)
@@ -235,7 +247,7 @@ def render() -> None:
         nvk3.metric(f"Kuantitas Optimal Q* ({hari_pesan})", f"{ui.angka(nv['Q_star'], 2)} kg")
         st.caption("Model Newsvendor menyeimbangkan biaya kehilangan penjualan ($C_u$) terhadap biaya bahan terbuang busuk ($C_o$) pada satu siklus.")
 
-    with st.expander("Rumus Matematis & Substitusi Angka (Hari Terpilih: " + hari_pesan + ")", expanded=True):
+    with st.expander(f"Rumus dan contoh perhitungan untuk {hari_pesan}"):
         mh = float(baris_h["Mean (kg)"])
         sh = float(baris_h["Std (kg)"])
         z_v = info_p["z"]

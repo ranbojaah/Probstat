@@ -21,12 +21,12 @@ from ui import components as ui
 def render() -> None:
     ui.page_header(
         "Permintaan & Peramalan",
-        "Analisis statistik permintaan harian bahan baku (pola hari-dalam-minggu, indeks musiman bulanan) dan evaluasi metode peramalan.",
+        "Pilih bahan untuk melihat perkiraan kebutuhan selama 14 hari ke depan.",
     )
+    ui.link_halaman("dataset", "Kelola Data", ":material/database:")
     df_kg = cache.get_permintaan_kg()
     if df_kg.empty:
-        ui.empty_state("Belum ada data permintaan", "Unggah file permintaan harian di halaman Dataset terlebih dahulu.")
-        ui.link_halaman("dataset", "Buka Halaman Dataset", ":material/database:")
+        ui.empty_state("Belum ada data permintaan", "Buka Kelola Data untuk mengunggah file permintaan harian.")
         return
 
     c_pil1, c_pil2 = st.columns([2, 1.5])
@@ -43,11 +43,11 @@ def render() -> None:
                 + (" &nbsp; <span class='badge b-segera'>Konversi menggunakan asumsi gram per porsi</span>" if satuan == "kg" else ""),
                 unsafe_allow_html=True)
 
-    t1, t2, t3, t4 = st.tabs([
-        "1. Kualitas & Tren Harian",
-        "2. Pola Hari-dalam-Minggu (Kuat)",
-        "3. Pola Bulanan (Indikatif)",
-        "4. Peramalan 14 Hari & Faktor Event",
+    t4, t1, t2, t3 = st.tabs([
+        "Ramalan 14 Hari",
+        "Riwayat & Kualitas Data",
+        "Pola per Hari",
+        "Pola Bulanan",
     ])
 
     with t1:
@@ -142,17 +142,16 @@ def render() -> None:
             st.latex(r"H = \frac{12}{N(N+1)}\sum_{j=1}^{k}\frac{R_j^2}{n_j} - 3(N+1)")
 
     with t4:
-        st.markdown("##### Evaluasi Metode Peramalan (Rolling-Origin)")
         with st.spinner("Mengevaluasi 3 metode peramalan (rolling-origin)..."):
-            tbl_eval, metode_terbaik, detail_eval = fc_mod.evaluasi_rolling_origin(df_kg, kol, n_uji=42)
-        ui.tampil_df(tbl_eval[["Metode", "MAE", "RMSE", "sMAPE (%)"]], hide_index=True,
-                     column_config={c: st.column_config.NumberColumn(format="%.2f") for c in ["MAE", "RMSE", "sMAPE (%)"]})
-        st.caption(f"Metode dengan RMSE terendah: **{metode_terbaik}** (sMAPE digunakan menggantikan MAPE biasa karena terdapat hari bernilai 0).")
+            tbl_eval, metode_terbaik, _ = fc_mod.evaluasi_rolling_origin(df_kg, kol, n_uji=42)
 
-        c_m1, c_m2 = st.columns(2)
-        pilihan_metode = c_m1.selectbox("Metode peramalan untuk 14 hari ke depan", fc_mod.DAFTAR_METODE,
-                                        index=fc_mod.DAFTAR_METODE.index(metode_terbaik))
-        mulai_fc = c_m2.date_input("Mulai tanggal ramalan", value=date.today())
+        mulai_fc = st.date_input("Mulai tanggal ramalan", value=date.today())
+        with st.expander("Metode peramalan dan hasil pengujian"):
+            pilihan_metode = st.selectbox("Metode peramalan", fc_mod.DAFTAR_METODE,
+                                          index=fc_mod.DAFTAR_METODE.index(metode_terbaik))
+            ui.tampil_df(tbl_eval[["Metode", "MAE", "RMSE", "sMAPE (%)"]], hide_index=True,
+                         column_config={c: st.column_config.NumberColumn(format="%.2f") for c in ["MAE", "RMSE", "sMAPE (%)"]})
+            st.caption(f"Pilihan awal mengikuti metode dengan RMSE terendah, yaitu **{metode_terbaik}**. sMAPE digunakan karena ada hari dengan permintaan nol.")
 
         with st.expander("Faktor Event Manual (Ramadan, Lebaran, Idul Adha, Tahun Baru, dll.)"):
             st.caption("Karena dataset berasal dari Jerman, tambahkan pengali event lokal di sini. Hasil yang terkena event otomatis ditandai 'Dipengaruhi asumsi event'.")
