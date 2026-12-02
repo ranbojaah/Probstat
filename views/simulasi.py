@@ -111,30 +111,30 @@ def render() -> None:
         fig_w.update_layout(barmode="group", yaxis_title="Kilogram (kg)")
         ui.tampil_grafik(fig_w, "sim_waste")
 
-    st.markdown("##### Kurva Trade-off Kuantitatif Lintas Target Layanan (Kebijakan C)")
-    titik_sl = [0.85, 0.90, 0.93, 0.95, 0.97, 0.99]
-    kurva_baris = []
-    for sl_v in titik_sl:
-        df_sl = sim_mod.bandingkan_kebijakan(
-            param_hari, df_kg=df_kg if not mode_manual else None, kolom=kol_kg,
-            mode=mode_sim, n_hari_simulasi=1000, masa_simpan_hari=masa_simpan,
-            L_rata=L_rata, L_std=L_std, tingkat_layanan=sl_v, Cu=cu_val, Co=co_val, seed=42,
-        )
-        rc = df_sl[df_sl["Kebijakan"] == sim_mod.KEBIJAKAN_C].iloc[0]
-        kurva_baris.append({
-            "Target Layanan (%)": sl_v * 100.0,
-            "Layanan Aktual (%)": rc["Tingkat Layanan (%)"],
-            "Barang Terbuang (kg)": rc["Barang Terbuang (kg)"],
-            "Total Biaya Risiko (Rp)": rc["Total Biaya Risiko (Rp)"],
-        })
-    df_kurva = pd.DataFrame(kurva_baris)
-    opt_sl = df_kurva.sort_values("Total Biaya Risiko (Rp)").iloc[0]
-    st.caption(f"Titik target layanan paling ekonomis pada parameter ini: **{opt_sl['Target Layanan (%)']:.0f}%** "
-               f"(layanan aktual {opt_sl['Layanan Aktual (%)']:.1f}%, terbuang {opt_sl['Barang Terbuang (kg)']:.2f} kg).")
+    # st.markdown("##### Kurva Trade-off Kuantitatif Lintas Target Layanan (Kebijakan C)")
+    # titik_sl = [0.85, 0.90, 0.93, 0.95, 0.97, 0.99]
+    # kurva_baris = []
+    # for sl_v in titik_sl:
+    #     df_sl = sim_mod.bandingkan_kebijakan(
+    #         param_hari, df_kg=df_kg if not mode_manual else None, kolom=kol_kg,
+    #         mode=mode_sim, n_hari_simulasi=1000, masa_simpan_hari=masa_simpan,
+    #         L_rata=L_rata, L_std=L_std, tingkat_layanan=sl_v, Cu=cu_val, Co=co_val, seed=42,
+    #     )
+    #     rc = df_sl[df_sl["Kebijakan"] == sim_mod.KEBIJAKAN_C].iloc[0]
+    #     kurva_baris.append({
+    #         "Target Layanan (%)": sl_v * 100.0,
+    #         "Layanan Aktual (%)": rc["Tingkat Layanan (%)"],
+    #         "Barang Terbuang (kg)": rc["Barang Terbuang (kg)"],
+    #         "Total Biaya Risiko (Rp)": rc["Total Biaya Risiko (Rp)"],
+    #     })
+    # df_kurva = pd.DataFrame(kurva_baris)
+    # opt_sl = df_kurva.sort_values("Total Biaya Risiko (Rp)").iloc[0]
+    # st.caption(f"Titik target layanan paling ekonomis pada parameter ini: **{opt_sl['Target Layanan (%)']:.0f}%** "
+    #            f"(layanan aktual {opt_sl['Layanan Aktual (%)']:.1f}%, terbuang {opt_sl['Barang Terbuang (kg)']:.2f} kg).")
 
-    with st.expander("Lihat rumus Simulasi, Fill Rate, dan CI Wilson Proporsi Kehabisan Stok"):
-        st.caption("Pengujian memakai seed tetap 42 agar hasil bisa diulang.")
-        st.latex(r"\text{Cycle Service Level} = 1 - \frac{\text{Hari Stockout}}{N_{\text{hari}}}, \qquad "
-                 r"\text{Fill Rate} = \frac{\sum_{t=1}^{N}\min(D_t, \text{Stok}_{\text{tersedia},t})}{\sum_{t=1}^{N} D_t}")
-        st.latex(r"\text{Total Biaya Risiko} = C_u \sum_{t=1}^{N}\max(0, D_t - \text{Stok}_t) + C_o \sum_{t=1}^{N}\text{Terbuang}_t")
-        st.caption("Interval kepercayaan 95% untuk persentase hari kehabisan stok dihitung menggunakan metode skor Wilson.")
+    # with st.expander("Lihat rumus Simulasi, Fill Rate, dan CI Wilson Proporsi Kehabisan Stok"):
+    #     st.caption("Pengujian memakai seed tetap 42 agar hasil bisa diulang.")
+    #     st.latex(r"\text{Cycle Service Level} = 1 - \frac{\text{Hari Stockout}}{N_{\text{hari}}}, \qquad "
+    #              r"\text{Fill Rate} = \frac{\sum_{t=1}^{N}\min(D_t, \text{Stok}_{\text{tersedia},t})}{\sum_{t=1}^{N} D_t}")
+    #     st.latex(r"\text{Total Biaya Risiko} = C_u \sum_{t=1}^{N}\max(0, D_t - \text{Stok}_t) + C_o \sum_{t=1}^{N}\text{Terbuang}_t")
+    #     st.caption("Interval kepercayaan 95% untuk persentase hari kehabisan stok dihitung menggunakan metode skor Wilson.")
