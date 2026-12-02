@@ -170,9 +170,17 @@ def _tab_survival(hist: pd.DataFrame) -> None:
         lr = stats.logrank(hist, by)
         if lr:
             sig_lr = lr["p"] < 0.05
-            st.markdown(f"**Uji Log-Rank** ({lr['k']} kelompok): $\\chi^2 = {ui.angka(lr['stat'], 2)}$, $p = {lr['p']:.2g}$ "
-                        f"({'berbeda signifikan ($p < 0,05$)' if sig_lr else 'tidak berbeda signifikan ($p \\ge 0,05$)'}).")
-    ui.callout("Kurva turun ke bawah seiring waktu: makin rendah, makin besar kemungkinan bahan sudah rusak. Pita warna adalah interval kepercayaan 95%. "
+            status_lr = (
+                "berbeda signifikan ($p < 0,05$)"
+                if sig_lr
+                else "tidak berbeda signifikan ($p \\ge 0,05$)"
+            )
+            st.markdown(
+                f"**Uji Log-Rank** ({lr['k']} kelompok): "
+                f"$\\chi^2 = {ui.angka(lr['stat'], 2)}$, "
+                f"$p = {lr['p']:.2g}$ ({status_lr})."
+            )
+        ui.callout("Kurva turun ke bawah seiring waktu: makin rendah, makin besar kemungkinan bahan sudah rusak. Pita warna adalah interval kepercayaan 95%. "
                "Observasi tersensor (belum rusak saat pengamatan berakhir) tetap dihitung.", "info")
 
     st.markdown("##### Cox Proportional Hazards")
