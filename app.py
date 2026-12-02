@@ -42,5 +42,5 @@ nav.PAGES = {
 halaman = st.navigation(list(nav.PAGES.values()), position="hidden")
 for kunci in ("dashboard", "inventaris", "permintaan", "pengadaan", "simulasi"):
     st.sidebar.page_link(nav.PAGES[kunci], use_container_width=True)
-st.sidebar.caption("Estimasi masa simpan bersifat perkiraan dan bukan jaminan keamanan pangan.")
+st.sidebar.caption("© ijin serius aktif mode on dinyalakan \n 1. Natasya Ramadhani (2403264) \n 2. Niranti Salmanabilah (2401336) \n 3. Rasya Fadil Ardiano (2400447) \n 4. Zahran Faiz Salman (2404754)")
 halaman.run()
