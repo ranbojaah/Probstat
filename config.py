@@ -49,6 +49,13 @@ SITASI_MENDELEY = (
 )
 SITASI_USDA = "U.S. Department of Agriculture (USDA) Food Safety and Inspection Service — FoodKeeper Data."
 
+TIM_PENGEMBANG = [
+    {"nama": "Natasya Ramadhani", "nim": "2403264"},
+    {"nama": "Niranti Salmanabilah", "nim": "2401336"},
+    {"nama": "Rasya Fadil Ardiano", "nim": "2400447"},
+    {"nama": "Zahran Faiz Salman", "nim": "2404754"},
+]
+
 # Lokasi simpan (tampilan Indonesia) -> awalan kolom di dataset FoodKeeper
 LOKASI = {"Suhu Ruang": "Pantry", "Kulkas": "Refrigerate", "Freezer": "Freeze"}
 SATUAN = ["kg", "g", "liter", "ml", "buah", "bungkus", "kaleng", "botol", "porsi"]

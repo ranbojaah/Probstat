@@ -1,0 +1,74 @@
+"""Halaman Tentang Aplikasi & Tim Pengembang."""
+from __future__ import annotations
+
+import html
+
+import streamlit as st
+
+import config as cfg
+from ui import components as ui
+
+_TIM_FALLBACK = [
+    {"nama": "Natasya Ramadhani", "nim": "2403264"},
+    {"nama": "Niranti Salmanabilah", "nim": "2401336"},
+    {"nama": "Rasya Fadil Ardiano", "nim": "2400447"},
+    {"nama": "Zahran Faiz Salman", "nim": "2404754"},
+]
+
+
+def _inisial(nama: str) -> str:
+    bagian = [b for b in nama.strip().split() if b]
+    if len(bagian) >= 2:
+        return (bagian[0][0] + bagian[1][0]).upper()
+    return (bagian[0][:2]).upper() if bagian else "TM"
+
+
+def render() -> None:
+    ui.page_header(
+        "Tentang Aplikasi",
+        "Informasi ringkas mengenai sistem, tim pengembang, dan sumber referensi dataset.",
+    )
+
+    st.markdown("##### Tim Pengembang")
+    tim = getattr(cfg, "TIM_PENGEMBANG", _TIM_FALLBACK)
+    kartu_tim = "".join(
+        f"<div class='member-card'>"
+        f"<div class='member-avatar'>{html.escape(_inisial(m['nama']))}</div>"
+        f"<div><div class='member-name'>{html.escape(m['nama'])}</div>"
+        f"<div class='member-nim'>NIM {html.escape(m['nim'])}</div></div>"
+        f"</div>"
+        for m in tim
+    )
+    st.markdown(f"<div class='team-grid'>{kartu_tim}</div>", unsafe_allow_html=True)
+
+    st.markdown("##### Tentang Sistem")
+    st.markdown(
+        "<div class='card'>"
+        "<h4>Smart Food Inventory &amp; Supply Chain</h4>"
+        "<p style='margin:0;color:#4B5563;font-size:.92rem;line-height:1.6;'>"
+        "Sistem pendukung keputusan berbasis probabilitas dan statistika untuk menjaga ketersediaan bahan baku pangan "
+        "yang mudah rusak (<i>perishable food supply chain</i>). Aplikasi ini menggabungkan pemantauan masa simpan "
+        "dengan aturan prioritas <b>FEFO</b> (<i>First-Expired, First-Out</i>), peramalan permintaan harian, "
+        "perhitungan <b>Safety Stock</b> &amp; <b>Reorder Point (ROP)</b> yang dibatasi masa simpan, serta evaluasi "
+        "kebijakan persediaan melalui simulasi."
+        "</p>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("##### Referensi Dataset")
+    st.markdown(
+        "<div class='card'>"
+        "<div class='prio'><div class='n'>1</div><div>"
+        "<div class='t'>Dataset Permintaan Harian (Mendeley Data — CC BY 4.0)</div>"
+        f"<div class='s'>{html.escape(cfg.SITASI_MENDELEY)}</div>"
+        "</div></div>"
+        "<div class='prio'><div class='n'>2</div><div>"
+        "<div class='t'>Dataset Acuan Masa Simpan (USDA FoodKeeper)</div>"
+        f"<div class='s'>{html.escape(cfg.SITASI_USDA)}</div>"
+        "</div></div>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+    ui.disclaimer()

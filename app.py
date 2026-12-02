@@ -19,6 +19,7 @@ from views import (
     prediksi,
     simulasi,
     statistik,
+    tentang,
 )
 
 st.set_page_config(page_title=f"{cfg.APP_NAME}", page_icon=":material/eco:", layout="wide", initial_sidebar_state="auto")
@@ -37,10 +38,11 @@ nav.PAGES = {
     "statistik": st.Page(statistik.render, title="Analisis Statistik", icon=":material/monitoring:", url_path="statistik"),
     "dataset": st.Page(dataset.render, title="Dataset", icon=":material/database:", url_path="dataset"),
     "laporan": st.Page(laporan.render, title="Laporan", icon=":material/description:", url_path="laporan"),
+    "tentang": st.Page(tentang.render, title="Tentang", icon=":material/groups:", url_path="tentang"),
 }
 # Daftarkan semua halaman agar URL dan tautan dalam aplikasi tetap berfungsi.
 halaman = st.navigation(list(nav.PAGES.values()), position="hidden")
-for kunci in ("dashboard", "inventaris", "permintaan", "pengadaan", "simulasi"):
+for kunci in ("dashboard", "inventaris", "permintaan", "pengadaan", "simulasi", "tentang"):
     st.sidebar.page_link(nav.PAGES[kunci], use_container_width=True)
-st.sidebar.caption("© ijin serius aktif mode on dinyalakan \n 1. Natasya Ramadhani (2403264) \n 2. Niranti Salmanabilah (2401336) \n 3. Rasya Fadil Ardiano (2400447) \n 4. Zahran Faiz Salman (2404754)")
+st.sidebar.caption("Estimasi masa simpan bersifat perkiraan dan bukan jaminan keamanan pangan.")
 halaman.run()

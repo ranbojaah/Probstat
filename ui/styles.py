@@ -39,6 +39,11 @@ h1,h2,h3{letter-spacing:-0.01em; color:var(--text);}
 .prio{display:flex; gap:.75rem; align-items:flex-start; padding:.65rem 0; border-bottom:1px solid var(--border);}
 .prio:last-child{border-bottom:none;} .prio .n{font-weight:700; color:var(--primary); min-width:1.5rem;}
 .prio .t{font-weight:600;} .prio .s{font-size:.82rem; color:var(--muted);}
+.team-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:var(--gap); margin:.75rem 0 1.5rem 0;}
+.member-card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:1.15rem 1.25rem; box-shadow:var(--shadow); display:flex; align-items:center; gap:.95rem;}
+.member-avatar{width:46px; height:46px; border-radius:50%; background:#EFF6FF; border:1px solid #BFDBFE; color:var(--primary); font-weight:700; font-size:.95rem; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+.member-name{font-weight:600; font-size:.98rem; color:var(--text); line-height:1.3;}
+.member-nim{font-size:.82rem; color:var(--muted); margin-top:.15rem; font-variant-numeric:tabular-nums;}
 [data-testid="stMetric"]{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:.8rem 1rem; box-shadow:var(--shadow);}
 .stButton>button, .stDownloadButton>button{border-radius:10px; font-weight:600;}
 [data-testid="stDataFrame"]{border:1px solid var(--border); border-radius:var(--radius); overflow:hidden;}
