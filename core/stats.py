@@ -60,7 +60,7 @@ def deskriptif_per_lokasi(num: pd.DataFrame) -> pd.DataFrame:
 
 def kruskal(num: pd.DataFrame, kelompok: str) -> dict | None:
     grup = [g["hari"].values for _, g in num.groupby(kelompok) if len(g) >= 3]
-    if len(grup) < 2:
+    if len(grup) < 2 or np.ptp(np.concatenate(grup)) == 0:
         return None
     h, p = sps.kruskal(*grup)
     n = sum(len(g) for g in grup)

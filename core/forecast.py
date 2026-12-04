@@ -160,7 +160,11 @@ def ramal_horizon(
     if metode == METODE_NAIF:
         pred = _pred_naif_musiman(d, kolom, tgl_target)
     elif metode == METODE_HW:
-        pred = _pred_holt_winters(d, kolom, int(horizon))
+        # Model musiman tanpa tren berulang setiap 7 langkah; selaraskan
+        # fase dengan tanggal target, bukan sekadar hari setelah data terakhir.
+        offset = (t0 - pd.to_datetime(d["tanggal"].iloc[-1])).days - 1
+        fase = max(0, offset) % 7
+        pred = _pred_holt_winters(d, kolom, int(horizon) + fase)[fase:]
     else:
         pred = _pred_hari_kali_indeks(d, kolom, tgl_target)
 

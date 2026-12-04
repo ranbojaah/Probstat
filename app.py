@@ -30,7 +30,7 @@ st.logo(str(cfg.BASE_DIR / "assets" / "logo.svg"), size="large")
 nav.PAGES = {
     "dashboard": st.Page(dashboard.render, title="Dashboard", icon=":material/dashboard:", url_path="dashboard", default=True),
     "inventaris": st.Page(inventaris.render, title="Inventaris", icon=":material/inventory_2:", url_path="inventaris"),
-    "permintaan": st.Page(permintaan.render, title="Peramalan", icon=":material/trending_up:", url_path="permintaan"),
+    "permintaan": st.Page(permintaan.render, title="Prediksi Kebutuhan", icon=":material/trending_up:", url_path="permintaan"),
     "pengadaan": st.Page(pengadaan.render, title="Pengadaan", icon=":material/shopping_cart_checkout:", url_path="pengadaan"),
     "simulasi": st.Page(simulasi.render, title="Evaluasi", icon=":material/science:", url_path="simulasi"),
     "pemasok": st.Page(pemasok.render, title="Pemasok", icon=":material/local_shipping:", url_path="pemasok"),

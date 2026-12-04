@@ -220,7 +220,7 @@ def indeks_musiman_bulanan(df: pd.DataFrame, kolom: str) -> tuple[pd.DataFrame, 
         })
 
     grup = [g["rasio_koreksi"].values for _, g in d.groupby("bulan") if len(g) >= 3]
-    if len(grup) >= 2:
+    if len(grup) >= 2 and np.ptp(np.concatenate(grup)) > 0:
         h_stat, p_val = sps.kruskal(*grup)
         n_all = len(d)
         eps2 = max(0.0, float((h_stat - len(grup) + 1) / (n_all - len(grup))))

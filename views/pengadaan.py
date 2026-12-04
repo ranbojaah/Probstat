@@ -53,11 +53,16 @@ def render() -> None:
             if pid not in peta_pid.values():
                 opsi_utama.append((f"fk_{pid}", f"{r['label']} · {r['kategori']}"))
 
+    konteks = st.session_state.pop("prediksi_ke_pengadaan", None)
+    if konteks:
+        st.session_state["pengadaan_bahan"] = konteks["item"] if konteks["item"] in dict(opsi_utama) else opsi_utama[0][0]
+        st.session_state["pengadaan_hari"] = konteks["hari"]
+        st.info(f"Prediksi sebelumnya: {konteks['total']:.1f} {konteks['satuan']} selama {konteks['horizon']} hari. Saran beli di sini dihitung terpisah berdasarkan stok, pola historis, pemasok dan masa simpan.")
     peta_label = dict(opsi_utama)
     c1, c2, c3 = st.columns([2, 1.2, 1.2])
-    pilihan = c1.selectbox("Bahan baku", [k for k, _ in opsi_utama], format_func=lambda k: peta_label[k])
+    pilihan = c1.selectbox("Bahan baku", [k for k, _ in opsi_utama], format_func=lambda k: peta_label[k], key="pengadaan_bahan")
     lokasi = c2.selectbox("Lokasi penyimpanan", list(cfg.LOKASI), index=1)
-    hari_pesan = c3.selectbox("Hari pemesanan", cfg.HARI_ID, index=date.today().weekday())
+    hari_pesan = c3.selectbox("Hari pemesanan", cfg.HARI_ID, index=date.today().weekday(), key="pengadaan_hari")
 
     # Tentukan produk_id & mode (Data vs Manual)
     if pilihan.startswith("fk_"):
