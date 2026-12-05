@@ -8,9 +8,9 @@ import config as cfg
 from core import procurement as proc
 from core import stats as stats_mod
 
-KEBIJAKAN_A = "A. Naif (rata-rata harian)"
-KEBIJAKAN_B = "B. ROP + Safety Stock (tanpa batas masa simpan)"
-KEBIJAKAN_C = "C. ROP + Safety Stock + Batas Masa Simpan (usulan)"
+KEBIJAKAN_A = "Rata-rata harian"
+KEBIJAKAN_B = "Tanpa batas masa simpan"
+KEBIJAKAN_C = "Dengan Batas Masa Simpan"
 
 
 def _jalankan_lintasan(
