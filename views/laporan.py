@@ -77,7 +77,11 @@ def render() -> None:
         st.caption("Inventaris batch saat ini masih kosong.")
     else:
         pri = tables.tabel_prioritas(ev).drop(columns=["FIFO"], errors="ignore")
-        ui.tampil_df(ui.warnai_status(pri), hide_index=True)
+        ui.tampil_df(
+            ui.warnai_status(pri).format({"Sisa (hari)": "{:.1f}"}, na_rep="—"),
+            hide_index=True,
+            column_config={"Sisa (hari)": st.column_config.NumberColumn(format="%.1f")},
+        )
 
     st.markdown("##### 4. Unduh Laporan")
     tgl = date.today().isoformat()

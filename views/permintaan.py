@@ -105,7 +105,7 @@ def _riwayat(df_kg, kol, item, satuan):
                  hint=f"{lap['tanggal_awal']} s.d. {lap['tanggal_akhir']}", tone="info"),
             dict(label="Celah tanggal", value=f"{lap['jumlah_celah']} celah ({lap['hari_tidak_tercatat']} hari)",
                  hint="Tidak diimputasi / tidak dikarang", tone="segera"),
-            dict(label="Nilai kosong (NaN)", value=lap["nilai_kosong"], hint="Jumlah nilai yang tidak tercatat", tone="aman"),
+            dict(label="Data tidak tercatat", value=lap["nilai_kosong"], hint="Jumlah nilai yang kosong pada data", tone="aman"),
             dict(label=f"Rata-rata {cfg.ITEM_LABEL.get(item, item)}", value=f"{ui.angka(df_kg[kol].mean(), 2)} {satuan}/hari",
                  hint=f"SD = {ui.angka(df_kg[kol].std(ddof=1), 2)} {satuan}", tone="info"),
         ])
@@ -127,7 +127,7 @@ def _riwayat(df_kg, kol, item, satuan):
         ui.tampil_grafik(fig_ts, "perm_ts")
 
     with st.expander("Detail statistik pola mingguan"):
-        st.markdown("##### Rata-rata Permintaan per Hari dalam Seminggu (dengan CI 95%)")
+        st.markdown("##### Rata-rata Permintaan per Hari dalam Seminggu (dengan rentang perkiraan 95%)")
         g_hari = df_kg.groupby("hari")[kol].agg(["count", "mean", "std", "median"]).reindex(range(7)).reset_index()
         g_hari["Hari"] = g_hari["hari"].map(lambda i: cfg.HARI_ID[int(i)])
         g_hari["CV"] = np.where(g_hari["mean"] > 0, g_hari["std"] / g_hari["mean"], 0.0)

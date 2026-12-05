@@ -59,10 +59,10 @@ def _ringkasan_pengadaan_hari_ini(df_kg: pd.DataFrame, tabel_ref: pd.DataFrame) 
             "Hari": cfg.HARI_ID[hari_ini],
             "Mean Hari Ini (kg)": round(mean_h, 2),
             "Stok Sekarang (kg)": round(stok_kg, 2),
-            "Pipeline (kg)": round(pipe_kg, 2),
-            "ROP (kg)": round(float(bh["ROP (kg)"]), 2),
+            "Sedang Dikirim (kg)": round(pipe_kg, 2),
+            "Batas Pesan Ulang (kg)": round(float(bh["ROP (kg)"]), 2),
             "Target Stok S (kg)": round(float(bh["Target Stok S (kg)"]), 2),
-            "Batas Masa Simpan S_cap (kg)": round(float(bh["Stok Maks S_cap (kg)"]), 2),
+            "Batas Anti Basi (kg)": round(float(bh["Stok Maks S_cap (kg)"]), 2),
             "Saran Pesan (kg)": round(float(bh["Jumlah Pesan q (kg)"]), 2),
             "Cukup Untuk (hari)": round(hari_cukup, 1),
             "Layanan Target (%)": round(layanan * 100.0, 1),
@@ -79,6 +79,12 @@ def render() -> None:
         "Dashboard Ketersediaan Bahan Baku",
         "Lihat bahan yang perlu dipakai lebih dulu dan stok yang perlu ditambah hari ini.",
     )
+    with st.expander("Cara pakai singkat (3 langkah)", expanded=False):
+        st.markdown(
+            "1. **Catat stok masuk** di halaman **Inventaris** (atau klik *Coba pakai contoh*).\n"
+            "2. **Cek saran pembelian** di halaman **Pengadaan** (atau langsung klik tombol pesan di bawah) saat stok mendekati batas pesan ulang.\n"
+            "3. **Terima pesanan** di halaman **Inventaris** ketika barang datang dari pemasok agar stok dan urutan pakai otomatis diperbarui."
+        )
     if "notif_dash" in st.session_state:
         st.success(st.session_state.pop("notif_dash"))
 
@@ -103,7 +109,7 @@ def render() -> None:
              hint="Periksa saran jumlah pesan", tone="kritis" if n_bawah_rop > 0 else "aman"),
         dict(label="Berisiko habis (1–3 hari)", value=f"{n_risiko_habis} item",
              hint="Stok dan pesanan masuk diperkirakan cukup hingga 3 hari", tone="segera" if n_risiko_habis > 0 else "aman"),
-        dict(label="Batch Kritis (masa simpan)", value=f"{n_kritis} batch",
+        dict(label="Bahan Kritis (masa simpan)", value=f"{n_kritis} bahan",
              hint="Sudah mencapai/melewati estimasi masa simpan", tone="kritis" if n_kritis > 0 else "aman"),
         dict(label="Perkiraan barang terbuang", value=f"{ui.angka(est_waste, 2)} kg",
              hint="Perkiraan dari urutan pemakaian dan permintaan", tone="segera" if est_waste > 0 else "aman"),
@@ -115,8 +121,8 @@ def render() -> None:
     if ring_rop.empty:
         ui.empty_state("Belum ada parameter bahan", "Atur parameter bahan di halaman Perencanaan Pengadaan atau Dataset.")
     else:
-        kol_t = ["Bahan", "Sumber", "Stok Sekarang (kg)", "Pipeline (kg)", "ROP (kg)",
-                 "Batas Masa Simpan S_cap (kg)", "Saran Pesan (kg)", "Cukup Untuk (hari)", "Pemasok"]
+        kol_t = ["Bahan", "Sumber", "Stok Sekarang (kg)", "Sedang Dikirim (kg)", "Batas Pesan Ulang (kg)",
+                 "Batas Anti Basi (kg)", "Saran Pesan (kg)", "Cukup Untuk (hari)", "Pemasok"]
         kol_ringkas = ["Bahan", "Stok Sekarang (kg)", "Saran Pesan (kg)", "Cukup Untuk (hari)", "Pemasok", "Sumber"]
         ui.tampil_df(ring_rop[kol_ringkas], hide_index=True)
         perlu = ring_rop[ring_rop["Saran Pesan (kg)"] > 0]
@@ -134,12 +140,12 @@ def render() -> None:
             ui.tampil_df(ring_rop[kol_t], hide_index=True)
             fig_rop = go.Figure()
             fig_rop.add_bar(x=ring_rop["Bahan"], y=ring_rop["Stok Sekarang (kg)"], name="Stok Sekarang (kg)", marker_color="#16A34A")
-            fig_rop.add_bar(x=ring_rop["Bahan"], y=ring_rop["ROP (kg)"], name="Reorder Point (ROP)", marker_color="#2563EB")
-            fig_rop.add_bar(x=ring_rop["Bahan"], y=ring_rop["Batas Masa Simpan S_cap (kg)"], name="Batas Masa Simpan (S_cap)", marker_color="#DC2626")
+            fig_rop.add_bar(x=ring_rop["Bahan"], y=ring_rop["Batas Pesan Ulang (kg)"], name="Batas Pesan Ulang (kg)", marker_color="#2563EB")
+            fig_rop.add_bar(x=ring_rop["Bahan"], y=ring_rop["Batas Anti Basi (kg)"], name="Batas Anti Basi (kg)", marker_color="#DC2626")
             fig_rop.update_layout(barmode="group", yaxis_title="Kilogram (kg)")
             ui.tampil_grafik(fig_rop, "dash_stok_rop")
     if not ev.empty:
-        st.markdown("##### Bahan yang Dipakai Lebih Dulu (FEFO)")
+        st.markdown("##### Bahan yang Dipakai Lebih Dulu")
         top = ev.sort_values("urutan_prioritas").head(5)
         baris = ""
         for _, r in top.iterrows():
@@ -147,18 +153,18 @@ def render() -> None:
             w_kg = f" · est. busuk {ui.angka(r['estimasi_busuk_kg'], 2)} kg" if r.get("estimasi_busuk_kg", 0) > 0 else ""
             baris += (f"<div class='prio'><div class='n'>{int(r['urutan_prioritas'])}</div><div>"
                       f"<div class='t'>{r['nama']} {ui.badge(r['status'])}</div>"
-                      f"<div class='s'>{r['lokasi']} · FEFO #{int(r['urutan_fefo'])} · diterima {ui.tanggal(r['tanggal_diterima'])} · {sisa}{w_kg}</div></div></div>")
+                      f"<div class='s'>{r['lokasi']} · Urutan pakai #{int(r['urutan_fefo'])} · diterima {ui.tanggal(r['tanggal_diterima'])} · {sisa}{w_kg}</div></div></div>")
         st.markdown(f"<div class='card'>{baris}</div>", unsafe_allow_html=True)
 
     if not ev.empty:
         k2, k3 = st.columns(2)
         with k2:
-            st.markdown("##### Status Batch Inventaris")
+            st.markdown("##### Status Stok Bahan")
             n = ev["status"].value_counts()
             data = pd.DataFrame({"Status": list(n.index), "Jumlah": list(n.values)})
             fig = px.pie(data, names="Status", values="Jumlah", hole=0.6, color="Status",
                          color_discrete_map=cfg.STATUS_WARNA)
-            fig.update_traces(textinfo="value", hovertemplate="%{label}: %{value} batch<extra></extra>")
+            fig.update_traces(textinfo="value", hovertemplate="%{label}: %{value} bahan<extra></extra>")
             ui.tampil_grafik(fig, "dash_status")
         with k3:
             st.markdown("##### Distribusi Masa Simpan Estimasi")
@@ -166,13 +172,17 @@ def render() -> None:
             if numerik.empty:
                 ui.empty_state("Belum ada data", "Tidak ada bahan dengan acuan masa simpan numerik.")
             else:
-                fig_h = ui.hist_log_hari(numerik, "tengah_hari", "Jumlah batch", nbins=min(8, max(4, len(numerik))))
+                fig_h = ui.hist_log_hari(numerik, "tengah_hari", "Jumlah bahan", nbins=min(8, max(4, len(numerik))))
                 ui.tampil_grafik(fig_h, "dash_hist")
 
-        st.markdown("##### Batch yang Mendekati atau Melewati Batas Konsumsi (FEFO)")
+        st.markdown("##### Bahan yang Mendekati atau Melewati Batas Pakai")
         dekat = ev[ev["status"].isin([cfg.SEGERA, cfg.KRITIS])]
         if dekat.empty:
-            ui.callout("Tidak ada batch yang mendekati atau melewati batas estimasi.", "ok")
+            ui.callout("Tidak ada bahan yang mendekati atau melewati batas estimasi.", "ok")
         else:
             t = tables.tabel_prioritas(dekat).drop(columns=["FIFO"], errors="ignore")
-            ui.tampil_df(ui.warnai_status(t), hide_index=True)
+            ui.tampil_df(
+                ui.warnai_status(t).format({"Sisa (hari)": "{:.1f}"}, na_rep="—"),
+                hide_index=True,
+                column_config={"Sisa (hari)": st.column_config.NumberColumn(format="%.1f")},
+            )
