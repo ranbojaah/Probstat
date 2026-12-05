@@ -95,7 +95,7 @@ def render() -> None:
                   "Tingkat Layanan (%)", "Fill Rate (%)", "Barang Terbuang (kg)", "Rata-rata Stok (kg)", "Total Biaya Risiko (Rp)", "sumber"]
     ui.tampil_df(hasil[kol_tampil].rename(columns={"n_hari": "Hari Uji", "sumber": "Sumber"}), hide_index=True, column_config=fmt_s)
 
-    g1, g2 = st.columns(2)
+    g1, g2 = st.columns(1)
     with g1:
         st.markdown("##### Trade-off Tingkat Layanan vs Barang Terbuang")
         fig_tr = go.Figure()
