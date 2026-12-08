@@ -234,29 +234,3 @@ def render() -> None:
             butuh_30 = rata_harian_total * 30.0 * faktor_ev_bln
             st.info(f"Perkiraan kebutuhan 30 hari: **{ui.angka(butuh_30, 1)} kg/bulan** "
                     f"(minimal **{frek}× pengiriman/bulan** agar tidak melewati masa simpan {masa_simpan:g} hari).")
-
-    with st.expander(f"Analisis biaya (Newsvendor) & rumus perhitungan ({hari_pesan})"):
-        nv1, nv2 = st.columns(2)
-        cu_val = nv1.number_input("Biaya kehabisan stok Cu (Rp/kg)", min_value=1000.0,
-                                  value=float((cfg_item or {}).get("biaya_kurang_per_kg") or 60000.0), step=5000.0)
-        co_val = nv2.number_input("Biaya bahan busuk Co (Rp/kg)", min_value=1000.0,
-                                  value=float((cfg_item or {}).get("biaya_lebih_per_kg") or 40000.0), step=5000.0)
-        nv = proc.newsvendor(mean_h, float(baris_h["Std (kg)"]), cu_val, co_val)
-        nvk1, nvk2, nvk3 = st.columns(3)
-        nvk1.metric("Critical Ratio (CR)", f"{nv['CR'] * 100:.1f}%")
-        nvk2.metric("Skor-z (z_CR)", f"{nv['z_CR']:.3f}")
-        nvk3.metric(f"Kuantitas Optimal Q* ({hari_pesan})", f"{ui.angka(nv['Q_star'], 2)} kg")
-
-        sh = float(baris_h["Std (kg)"])
-        z_v = info_p["z"]
-        ss_v = float(baris_h["SS Normal (kg)"])
-        s_v = float(baris_h["Target Stok S (kg)"])
-        st.markdown("**Rumus & Substitusi Angka:**")
-        st.latex(rf"SS = z\sqrt{{L\,s_h^2 + \bar{{d}}_h^2\,s_L^2}} = {z_v:.3f}\sqrt{{{L_hari:g}({sh:.2f})^2 + ({mean_h:.2f})^2({std_L:g})^2}} = {ss_v:.2f}\text{{ kg}}")
-        st.latex(rf"ROP = \bar{{d}}_h L + SS = ({mean_h:.2f} \times {L_hari:g}) + {ss_v:.2f} = {rop_h:.2f}\text{{ kg}}")
-        st.latex(rf"S = \sum_{{t=1}}^{{L+R}}\hat{{d}}_t + z\,s_h\sqrt{{L+R}} = {s_v:.2f}\text{{ kg}}, \qquad "
-                 rf"S_{{cap}} = \sum_{{t=1}}^{{m={masa_simpan:g}}}\hat{{d}}_t = {scap_h:.2f}\text{{ kg}}")
-        st.latex(rf"q = \max\bigl(0,\ \min(S, S_{{cap}}) - I - I_{{pipeline}}\bigr) = "
-                 rf"\max\bigl(0,\ \min({s_v:.2f}, {scap_h:.2f}) - {stok_sekarang:.2f} - {pipeline_kg:.2f}\bigr) = {qty_saran:.2f}\text{{ kg}}")
-        st.latex(rf"CR = \frac{{C_u}}{{C_u + C_o}} = {nv['CR']:.3f}, \qquad "
-                 rf"Q^* = \bar{{d}}_h + z_{{CR}}\,s_h = {nv['Q_star']:.2f}\text{{ kg}}")
