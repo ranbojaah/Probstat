@@ -504,9 +504,16 @@ def stok_dan_pipeline_kg(item: str, lokasi: str | None = "Kulkas") -> tuple[floa
         if lokasi:
             m = m & (inv["lokasi"] == lokasi)
         sub = inv[m]
-        # Konversi g -> kg bila ada
-        faktor = sub["satuan"].map({"kg": 1.0, "g": 0.001, "porsi": peta_gram_per_porsi().get(item, 200.0) / 1000.0}).fillna(1.0)
-        stok_kg = float((sub["jumlah"] * faktor).sum())
+        if not sub.empty:
+            # Konversi g -> kg bila ada; pastikan numerik (aman di pandas 3.x dengan PyArrow string)
+            faktor = pd.to_numeric(
+                sub["satuan"].map({"kg": 1.0, "g": 0.001, "porsi": peta_gram_per_porsi().get(item, 200.0) / 1000.0}),
+                errors="coerce",
+            ).fillna(1.0)
+            jml = pd.to_numeric(sub["jumlah"], errors="coerce").fillna(0.0)
+            stok_kg = float((jml * faktor).sum())
+        else:
+            stok_kg = 0.0
     else:
         stok_kg = 0.0
     pes = daftar_pesanan(status="dipesan")

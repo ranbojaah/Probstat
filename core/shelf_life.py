@@ -130,7 +130,10 @@ def expected_waste(batch_df: pd.DataFrame, forecast_harian: float | dict[str, fl
     else:
         peta_fc = peta_default
 
-    faktor_kg = d["satuan"].map({"kg": 1.0, "g": 0.001, "liter": 1.0, "ml": 0.001, "porsi": 0.2}).fillna(0.5)
+    faktor_kg = pd.to_numeric(
+        d["satuan"].map({"kg": 1.0, "g": 0.001, "liter": 1.0, "ml": 0.001, "porsi": 0.2}),
+        errors="coerce",
+    ).fillna(0.5)
     d["jumlah_kg_setara"] = pd.to_numeric(d["jumlah"], errors="coerce").fillna(0.0) * faktor_kg
 
     hari_habis_list = []
