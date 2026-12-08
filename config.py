@@ -3,11 +3,17 @@
 Semua angka ambang di sini adalah ATURAN KLASIFIKASI (bukan nilai statistik).
 Nilai statistik selalu dihitung dari dataset.
 """
+import sys
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
+if getattr(sys, "frozen", False):
+    BASE_DIR = Path(sys._MEIPASS)
+    STORAGE_DIR = Path(sys.executable).resolve().parent / "storage"
+else:
+    BASE_DIR = Path(__file__).resolve().parent
+    STORAGE_DIR = BASE_DIR / "storage"
+
 DATA_DIR = BASE_DIR / "data"
-STORAGE_DIR = BASE_DIR / "storage"
 STORAGE_DIR.mkdir(exist_ok=True)
 
 DB_PATH = STORAGE_DIR / "inventaris.db"
@@ -49,11 +55,17 @@ SITASI_MENDELEY = (
 )
 SITASI_USDA = "U.S. Department of Agriculture (USDA) Food Safety and Inspection Service — FoodKeeper Data."
 
+DOSEN_PEMBIMBING = {
+    "nama": "Dr. Muh. Asriadi AM, S.Pd., M.Pd.",
+    "peran": "Dosen Pembimbing",
+    "foto": "assets/team/dosen_asriadi.png",
+}
+
 TIM_PENGEMBANG = [
-    {"nama": "Natasya Ramadhani", "nim": "2403264"},
-    {"nama": "Niranti Salmanabilah", "nim": "2401336"},
-    {"nama": "Rasya Fadil Ardiano", "nim": "2400447"},
-    {"nama": "Zahran Faiz Salman", "nim": "2404754"},
+    {"nama": "Natasya Ramadhani", "nim": "2403264", "foto": "assets/team/natasya.png"},
+    {"nama": "Niranti Salmanabilah", "nim": "2401336", "foto": "assets/team/niranti.png"},
+    {"nama": "Rasya Fadil Ardiano", "nim": "2400447", "foto": "assets/team/rasya.png"},
+    {"nama": "Zahran Faiz Salman", "nim": "2404754", "foto": "assets/team/zahran.png"},
 ]
 
 # Lokasi simpan (tampilan Indonesia) -> awalan kolom di dataset FoodKeeper
