@@ -55,35 +55,11 @@ def render() -> None:
         mulai = st.date_input("Tanggal mulai", value=awal, min_value=akhir+timedelta(days=1))
         metode = st.selectbox("Metode", ["Otomatis"]+fc_mod.DAFTAR_METODE)
     metode = terbaik if metode == "Otomatis" else metode
-    ev = db.daftar_faktor_event()
-    with st.expander("Ada acara atau hari spesial?"):
-        st.caption("Penyesuaian manual berlaku untuk semua bahan. Acara yang bertumpuk dikalikan. Ini asumsi, bukan hasil pembelajaran data lokal.")
-        with st.form("event_baru"):
-            t1,t2 = st.columns(2)
-            m = t1.date_input("Mulai acara", value=mulai)
-            s = t2.date_input("Selesai acara", value=mulai+timedelta(days=horizon-1))
-            pct = st.slider("Perubahan kebutuhan (%)", -90,400,25,5)
-            ket = st.text_input("Nama acara")
-            if st.form_submit_button("Simpan penyesuaian"):
-                if s < m or not ket.strip() or pct == 0:
-                    st.error("Periksa tanggal, nama acara, dan perubahan kebutuhan (bukan 0%).")
-                else:
-                    db.tambah_faktor_event(m,s,1+pct/100,ket.strip())
-                    st.rerun()
-        if not ev.empty:
-            show = ev.copy()
-            show["Perubahan (%)"] = ((show.pop("faktor")-1)*100).round(1)
-            ui.tampil_df(show, hide_index=True)
-            eid = st.selectbox("Pilih acara untuk dihapus", ev["id"].tolist(), format_func=lambda i: str(ev.loc[ev.id==i,"keterangan"].iloc[0])+f" (#{i})")
-            if st.button("Hapus acara terpilih"):
-                db.hapus_faktor_event(int(eid)); st.rerun()
     r = tbl.loc[tbl.Metode==metode].iloc[0]
-    fc = fc_mod.ramal_horizon(valid,kol,metode=metode,horizon=horizon,faktor_event_df=ev,mulai_tanggal=mulai,residual_kuantil=(r.q05_res,r.q95_res))
+    fc = fc_mod.ramal_horizon(valid,kol,metode=metode,horizon=horizon,faktor_event_df=None,mulai_tanggal=mulai,residual_kuantil=(r.q05_res,r.q95_res))
     peak = fc.loc[fc.forecast_akhir.idxmax()]
     ui.kpi_grid([dict(label="Total kebutuhan",value=f"{ui.angka(fc.forecast_akhir.sum(),1)} {satuan}",hint=f"Selama {horizon} hari",tone="info"),dict(label="Rata-rata per hari",value=f"{ui.angka(fc.forecast_akhir.mean(),1)} {satuan}",hint="Perkiraan harian",tone="info"),dict(label="Kebutuhan tertinggi",value=f"{ui.angka(peak.forecast_akhir,1)} {satuan}",hint=f"{peak.Hari}, {peak.tanggal:%d/%m}",tone="segera")])
     st.info(f"Siapkan persediaan terutama pada {peak.Hari}, {peak.tanggal:%d/%m/%Y}. Total kebutuhan bukan jumlah yang harus dibeli; periksa stok dan masa simpan di Pengadaan.")
-    if fc.dipengaruhi_event.any():
-        st.warning("Sebagian prediksi sudah disesuaikan dengan asumsi acara.")
     fig = go.Figure(go.Bar(x=fc.tanggal,y=fc.forecast_akhir,marker_color="#2563EB",name="Perkiraan kebutuhan"))
     fig.update_layout(xaxis_title="Tanggal",yaxis_title=f"Kebutuhan ({satuan})")
     ui.tampil_grafik(fig,"prediksi_ringkas")
